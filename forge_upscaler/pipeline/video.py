@@ -401,13 +401,10 @@ def encode_video(
     )
     assert proc.stdin is not None
 
-    try:
-        proc.stdin.write(frames.tobytes())
-        proc.stdin.close()
-    except BrokenPipeError:
-        pass
-
-    _, stderr = proc.communicate(timeout=600)
+    # Use communicate() to handle large payloads safely —
+    # avoids deadlocks from full pipe buffers and the
+    # "flush of closed file" error from manual close + communicate.
+    _, stderr = proc.communicate(input=frames.tobytes(), timeout=600)
 
     if proc.returncode != 0:
         raise RuntimeError(

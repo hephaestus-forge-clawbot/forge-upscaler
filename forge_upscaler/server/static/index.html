@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>⚒️ Forge Upscaler</title>
+    <link rel="stylesheet" href="/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+</head>
+<body>
+    <!-- Ambient glow effects -->
+    <div class="ambient-glow glow-1"></div>
+    <div class="ambient-glow glow-2"></div>
+
+    <!-- Header -->
+    <header class="header">
+        <div class="header-content">
+            <div class="logo">
+                <span class="logo-icon">⚒️</span>
+                <div class="logo-text">
+                    <h1>Forge Upscaler</h1>
+                    <span class="logo-subtitle">AI Video Super-Resolution</span>
+                </div>
+            </div>
+            <div class="header-actions">
+                <div class="gpu-badge" id="gpuBadge" title="GPU Status">
+                    <span class="gpu-dot"></span>
+                    <span class="gpu-label">GPU</span>
+                </div>
+                <button class="btn btn-ghost" onclick="app.toggleGpuPanel()">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M9 9h6m-6 3h6m-6 3h4"/></svg>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- GPU Status Panel (hidden by default) -->
+    <div class="gpu-panel" id="gpuPanel" style="display: none;">
+        <div class="gpu-panel-header">
+            <h3>🔥 GPU Status</h3>
+            <button class="btn btn-ghost btn-sm" onclick="app.toggleGpuPanel()">✕</button>
+        </div>
+        <div class="gpu-cards" id="gpuCards">
+            <div class="gpu-card-placeholder">Querying GPUs...</div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="main">
+        <!-- Upload Section -->
+        <section class="section upload-section" id="uploadSection">
+            <div class="section-header">
+                <h2><span class="section-number">01</span> Upload Video</h2>
+            </div>
+
+            <div class="upload-zone" id="uploadZone">
+                <input type="file" id="fileInput" accept="video/*" hidden>
+                <div class="upload-content">
+                    <div class="upload-icon">
+                        <svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5">
+                            <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                            <polyline points="17 8 12 3 7 8"/>
+                            <line x1="12" y1="3" x2="12" y2="15"/>
+                        </svg>
+                    </div>
+                    <p class="upload-text">Drag & drop your video here</p>
+                    <p class="upload-hint">or click to browse — MP4, MKV, AVI, MOV (up to 10 GB)</p>
+                </div>
+                <div class="upload-progress" id="uploadProgress" style="display: none;">
+                    <div class="upload-progress-bar">
+                        <div class="upload-progress-fill" id="uploadProgressFill"></div>
+                    </div>
+                    <span class="upload-progress-text" id="uploadProgressText">Uploading...</span>
+                </div>
+            </div>
+
+            <!-- File Info (shown after upload) -->
+            <div class="file-info" id="fileInfo" style="display: none;">
+                <div class="file-info-icon">🎬</div>
+                <div class="file-info-details">
+                    <span class="file-name" id="fileName"></span>
+                    <span class="file-meta" id="fileMeta"></span>
+                </div>
+                <button class="btn btn-ghost btn-sm" onclick="app.clearUpload()" title="Remove">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+            </div>
+        </section>
+
+        <!-- Settings Section -->
+        <section class="section settings-section" id="settingsSection" style="display: none;">
+            <div class="section-header">
+                <h2><span class="section-number">02</span> Configure</h2>
+            </div>
+
+            <div class="settings-grid">
+                <!-- Model Selection -->
+                <div class="setting-group">
+                    <label class="setting-label">Model</label>
+                    <div class="model-cards" id="modelCards">
+                        <button class="model-card active" data-model="seedvr2" onclick="app.selectModel(this)">
+                            <span class="model-badge">🥇</span>
+                            <span class="model-name">SeedVR2</span>
+                            <span class="model-desc">Gold — Best quality</span>
+                            <span class="model-speed">~1-3 FPS</span>
+                        </button>
+                        <button class="model-card" data-model="flashvsr" onclick="app.selectModel(this)">
+                            <span class="model-badge">🥈</span>
+                            <span class="model-name">FlashVSR</span>
+                            <span class="model-desc">Balanced — Fast & sharp</span>
+                            <span class="model-speed">~17 FPS</span>
+                        </button>
+                        <button class="model-card" data-model="realesrgan" onclick="app.selectModel(this)">
+                            <span class="model-badge">🥉</span>
+                            <span class="model-name">Real-ESRGAN</span>
+                            <span class="model-desc">Fast — Battle-tested</span>
+                            <span class="model-speed">~15-30 FPS</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Scale -->
+                <div class="setting-group">
+                    <label class="setting-label">Scale Factor</label>
+                    <div class="toggle-group" id="scaleToggle">
+                        <button class="toggle-btn active" data-value="2" onclick="app.selectScale(this)">2× <span class="toggle-hint">480p → 1080p</span></button>
+                        <button class="toggle-btn" data-value="4" onclick="app.selectScale(this)">4× <span class="toggle-hint">480p → 4K</span></button>
+                    </div>
+                </div>
+
+                <!-- GPU Selection -->
+                <div class="setting-group">
+                    <label class="setting-label">GPU</label>
+                    <div class="toggle-group" id="gpuToggle">
+                        <button class="toggle-btn active" data-value="auto" onclick="app.selectGpu(this)">Auto</button>
+                        <button class="toggle-btn" data-value="0" onclick="app.selectGpu(this)">GPU 0</button>
+                        <button class="toggle-btn" data-value="1" onclick="app.selectGpu(this)">GPU 1</button>
+                        <button class="toggle-btn" data-value="2" onclick="app.selectGpu(this)">GPU 2</button>
+                        <button class="toggle-btn" data-value="0,1,2" onclick="app.selectGpu(this)">All 3</button>
+                    </div>
+                </div>
+
+                <!-- Options row -->
+                <div class="setting-group setting-row">
+                    <div class="setting-item">
+                        <label class="setting-label">Quality</label>
+                        <select class="select" id="qualitySelect">
+                            <option value="high" selected>High (H.265, CRF 18)</option>
+                            <option value="balanced">Balanced (H.265, CRF 22)</option>
+                            <option value="fast">Fast (H.264, CRF 23)</option>
+                            <option value="archive">Archive (H.265, CRF 15)</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label class="setting-label">Format</label>
+                        <select class="select" id="formatSelect">
+                            <option value="mp4" selected>MP4</option>
+                            <option value="mkv">MKV</option>
+                        </select>
+                    </div>
+                    <div class="setting-item">
+                        <label class="setting-label">Denoise</label>
+                        <label class="switch">
+                            <input type="checkbox" id="denoiseToggle">
+                            <span class="switch-slider"></span>
+                        </label>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Start Button -->
+            <div class="action-bar">
+                <button class="btn btn-primary btn-lg" id="startBtn" onclick="app.startUpscale()">
+                    <span class="btn-icon">🔥</span>
+                    <span>Start Upscaling</span>
+                </button>
+            </div>
+        </section>
+
+        <!-- Progress Section -->
+        <section class="section progress-section" id="progressSection" style="display: none;">
+            <div class="section-header">
+                <h2><span class="section-number">03</span> Processing</h2>
+                <span class="progress-stage-badge" id="stageBadge">Starting...</span>
+            </div>
+
+            <div class="progress-container">
+                <div class="progress-bar-wrapper">
+                    <div class="progress-bar">
+                        <div class="progress-fill" id="progressFill"></div>
+                        <div class="progress-glow" id="progressGlow"></div>
+                    </div>
+                    <span class="progress-percent" id="progressPercent">0%</span>
+                </div>
+
+                <div class="progress-stats">
+                    <div class="stat">
+                        <span class="stat-label">Frames</span>
+                        <span class="stat-value" id="statFrames">—</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">FPS</span>
+                        <span class="stat-value" id="statFps">—</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">ETA</span>
+                        <span class="stat-value" id="statEta">—</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">GPU Load</span>
+                        <span class="stat-value" id="statGpu">—</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Resolution</span>
+                        <span class="stat-value" id="statResolution">—</span>
+                    </div>
+                    <div class="stat">
+                        <span class="stat-label">Elapsed</span>
+                        <span class="stat-value" id="statElapsed">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Completion panel (shown when done) -->
+            <div class="completion-panel" id="completionPanel" style="display: none;">
+                <div class="completion-icon">✅</div>
+                <div class="completion-info">
+                    <h3>Upscale Complete!</h3>
+                    <p id="completionDetails"></p>
+                </div>
+                <div class="completion-actions">
+                    <button class="btn btn-primary" id="downloadBtn" onclick="app.downloadResult()">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                        Download
+                    </button>
+                    <button class="btn btn-secondary" onclick="app.resetToUpload()">New Job</button>
+                </div>
+            </div>
+
+            <!-- Error panel (shown on failure) -->
+            <div class="error-panel" id="errorPanel" style="display: none;">
+                <div class="error-icon">❌</div>
+                <div class="error-info">
+                    <h3>Upscale Failed</h3>
+                    <p class="error-message" id="errorMessage"></p>
+                </div>
+                <div class="error-actions">
+                    <button class="btn btn-secondary" onclick="app.resetToUpload()">Try Again</button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Job Queue Section -->
+        <section class="section queue-section" id="queueSection">
+            <div class="section-header">
+                <h2>
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+                    Job Queue
+                </h2>
+                <button class="btn btn-ghost btn-sm" onclick="app.refreshJobs()">↻ Refresh</button>
+            </div>
+            <div class="job-list" id="jobList">
+                <div class="job-empty">No jobs yet — upload a video to get started.</div>
+            </div>
+        </section>
+    </main>
+
+    <!-- Footer -->
+    <footer class="footer">
+        <span>⚒️ Forge Upscaler v<span id="appVersion">0.1.0</span></span>
+        <span class="footer-sep">·</span>
+        <span>SeedVR2 · FlashVSR · Real-ESRGAN</span>
+    </footer>
+
+    <!-- Toast container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="/app.js"></script>
+</body>
+</html>

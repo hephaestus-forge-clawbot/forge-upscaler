@@ -67,11 +67,13 @@ def discover_gpus() -> list[GPUInfo]:
     gpus: list[GPUInfo] = []
     for i in range(torch.cuda.device_count()):
         props = torch.cuda.get_device_properties(i)
+        # PyTorch ≥2.4 uses total_memory; older versions use total_mem
+        total_bytes = getattr(props, "total_memory", None) or getattr(props, "total_mem", 0)
         gpus.append(
             GPUInfo(
                 index=i,
                 name=props.name,
-                total_memory_mb=props.total_mem / (1024 * 1024),
+                total_memory_mb=total_bytes / (1024 * 1024),
                 compute_capability=(props.major, props.minor),
             )
         )
@@ -79,7 +81,7 @@ def discover_gpus() -> list[GPUInfo]:
             "GPU %d: %s (%.1f GB, SM %d.%d)",
             i,
             props.name,
-            props.total_mem / (1024**3),
+            total_bytes / (1024**3),
             props.major,
             props.minor,
         )
@@ -139,7 +141,7 @@ def vram_snapshot(device: int | torch.device = 0) -> VRAMSnapshot:
         index=idx,
         allocated_mb=torch.cuda.memory_allocated(idx) / (1024 * 1024),
         reserved_mb=torch.cuda.memory_reserved(idx) / (1024 * 1024),
-        total_mb=torch.cuda.get_device_properties(idx).total_mem / (1024 * 1024),
+        total_mb=(getattr(torch.cuda.get_device_properties(idx), "total_memory", None) or getattr(torch.cuda.get_device_properties(idx), "total_mem", 0)) / (1024 * 1024),
     )
 
 

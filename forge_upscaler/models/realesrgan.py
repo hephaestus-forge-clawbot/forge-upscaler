@@ -94,6 +94,17 @@ class RealESRGANUpscaler(BaseUpscaler):
             return  # idempotent
 
         try:
+            # Compatibility fix: basicsr < 1.5 references a submodule
+            # that was removed in torchvision ≥ 0.18.  Redirect it so
+            # the import chain doesn't break.
+            import sys
+            if "torchvision.transforms.functional_tensor" not in sys.modules:
+                try:
+                    import torchvision.transforms.functional as _tvf
+                    sys.modules["torchvision.transforms.functional_tensor"] = _tvf
+                except ImportError:
+                    pass  # torchvision not installed — let basicsr error below
+
             from basicsr.archs.rrdbnet_arch import RRDBNet
             from realesrgan import RealESRGANer
         except ImportError as exc:
