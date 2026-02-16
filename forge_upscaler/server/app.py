@@ -106,8 +106,18 @@ def create_app(
     app.include_router(api_router, prefix="/api")
     app.include_router(ws_router)
 
-    # -- Static files (must be last to act as fallback) ----------------------
-    app.mount("/", StaticFiles(directory=str(STATIC_DIR), html=True), name="static")
+    # -- Static files ---------------------------------------------------------
+    # Mount at /static to avoid catching WebSocket connections
+    app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
+
+    # Serve index.html for the root path and any non-API/non-WS path
+    from fastapi.responses import HTMLResponse
+
+    @app.get("/", response_class=HTMLResponse)
+    async def _index() -> HTMLResponse:
+        """Serve the main UI page."""
+        index_path = STATIC_DIR / "index.html"
+        return HTMLResponse(content=index_path.read_text(encoding="utf-8"))
 
     # -- Lifecycle events ----------------------------------------------------
     @app.on_event("startup")

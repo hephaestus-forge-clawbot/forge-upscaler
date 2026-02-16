@@ -379,7 +379,7 @@ class TaskManager:
         gpu_str = ",".join(str(g) for g in record.gpu_ids)
 
         cmd = [
-            "forge-upscale",
+            "forge-upscale", "upscale",
             str(record.input_path),
             "-o", str(record.output_path),
             "--model", model_cli,
