@@ -236,6 +236,30 @@ mypy forge_upscaler/
 
 ---
 
+## Web UI & Server
+
+Forge Upscaler includes a built-in web server with a beautiful dark-themed UI:
+
+```bash
+# Install with server dependencies
+pip install -e ".[server]"
+
+# Start the web server
+forge-upscale serve --host 0.0.0.0 --port 8420
+```
+
+Open `http://localhost:8420` for:
+- **Drag & drop** video upload
+- **Model selection** — SeedVR2 🥇, FlashVSR 🥈, Real-ESRGAN 🥉
+- **Real-time progress** via WebSocket (frames, FPS, ETA, GPU load)
+- **Job queue** management
+- **GPU monitoring** dashboard
+- **Download** completed upscaled videos
+
+API docs available at `http://localhost:8420/api/docs`.
+
+---
+
 ## Project Structure
 
 ```
@@ -244,7 +268,7 @@ forge-upscaler/
 ├── pyproject.toml              # Modern Python packaging (uv/pip)
 ├── forge_upscaler/
 │   ├── __init__.py
-│   ├── cli.py                  # Click CLI entry-point
+│   ├── cli.py                  # Click CLI entry-point (upscale + serve)
 │   ├── config.py               # Enums, dataclasses, presets, registry
 │   ├── models/
 │   │   ├── __init__.py
@@ -257,6 +281,16 @@ forge-upscaler/
 │   │   ├── video.py            # FFmpeg decode / encode / probe / audio
 │   │   ├── chunking.py         # Chunk planning, overlap blending, resume
 │   │   └── preprocessing.py    # Bilateral / NLMeans / hqdn3d denoise
+│   ├── server/
+│   │   ├── __init__.py
+│   │   ├── app.py              # FastAPI application factory
+│   │   ├── routes.py           # REST API endpoints
+│   │   ├── websocket.py        # WebSocket real-time progress
+│   │   ├── tasks.py            # Background job management
+│   │   └── static/             # Frontend (vanilla HTML/CSS/JS)
+│   │       ├── index.html
+│   │       ├── style.css
+│   │       └── app.js
 │   └── utils/
 │       ├── __init__.py
 │       ├── gpu.py              # GPU discovery, VRAM monitoring, frame distribution
