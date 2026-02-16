@@ -1,0 +1,104 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "forge-upscaler"
+version = "0.1.0"
+description = "AI video upscaler: 480p→1080p using SeedVR2-7B, FlashVSR, and Real-ESRGAN. Built for multi-GPU forge servers."
+readme = "README.md"
+license = "MIT"
+requires-python = ">=3.10"
+authors = [{ name = "Antreas Antoniou" }]
+keywords = ["video", "upscaling", "super-resolution", "AI", "diffusion", "SeedVR2", "Real-ESRGAN"]
+classifiers = [
+    "Development Status :: 4 - Beta",
+    "Environment :: Console",
+    "Environment :: GPU :: NVIDIA CUDA",
+    "Intended Audience :: Developers",
+    "Intended Audience :: Science/Research",
+    "License :: OSI Approved :: MIT License",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3.10",
+    "Programming Language :: Python :: 3.11",
+    "Programming Language :: Python :: 3.12",
+    "Topic :: Multimedia :: Video",
+    "Topic :: Scientific/Engineering :: Artificial Intelligence",
+]
+dependencies = [
+    "torch>=2.1.0",
+    "torchvision>=0.16.0",
+    "numpy>=1.24.0",
+    "opencv-python-headless>=4.8.0",
+    "rich>=13.0.0",
+    "click>=8.1.0",
+    "pyyaml>=6.0",
+    "huggingface-hub>=0.20.0",
+    "safetensors>=0.4.0",
+    "tqdm>=4.65.0",
+    "psutil>=5.9.0",
+]
+
+[project.optional-dependencies]
+seedvr2 = [
+    "flash-attn>=2.5.0",
+    "accelerate>=0.25.0",
+    "einops>=0.7.0",
+    "diffusers>=0.25.0",
+    "transformers>=4.36.0",
+]
+flashvsr = [
+    "accelerate>=0.25.0",
+    "einops>=0.7.0",
+    "diffusers>=0.25.0",
+    "transformers>=4.36.0",
+]
+realesrgan = [
+    "realesrgan>=0.3.0",
+    "basicsr>=1.4.2",
+    "gfpgan>=1.3.8",
+    "facexlib>=0.3.0",
+]
+all = [
+    "forge-upscaler[seedvr2,flashvsr,realesrgan]",
+]
+dev = [
+    "pytest>=7.0",
+    "pytest-cov>=4.0",
+    "ruff>=0.1.0",
+    "black>=23.0",
+    "mypy>=1.0",
+]
+
+[project.scripts]
+forge-upscale = "forge_upscaler.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/antreasantoniou/forge-upscaler"
+Repository = "https://github.com/antreasantoniou/forge-upscaler"
+Issues = "https://github.com/antreasantoniou/forge-upscaler/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["forge_upscaler"]
+
+[tool.black]
+line-length = 88
+target-version = ["py310"]
+
+[tool.ruff]
+line-length = 88
+target-version = "py310"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "N", "W", "UP", "ANN", "B", "SIM"]
+ignore = ["ANN101", "ANN102", "ANN401"]
+
+[tool.mypy]
+python_version = "3.10"
+warn_return_any = true
+warn_unused_configs = true
+disallow_untyped_defs = true
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
