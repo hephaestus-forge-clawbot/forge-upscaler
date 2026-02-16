@@ -378,8 +378,14 @@ class TaskManager:
         model_cli = MODEL_TIER_TO_CLI.get(record.model, record.model)
         gpu_str = ",".join(str(g) for g in record.gpu_ids)
 
+        # Resolve the forge-upscale binary from the same Python env
+        import sys
+        forge_bin = Path(sys.executable).parent / "forge-upscale"
+        if not forge_bin.exists():
+            forge_bin = Path("forge-upscale")  # fallback to PATH
+
         cmd = [
-            "forge-upscale", "upscale",
+            str(forge_bin), "upscale",
             str(record.input_path),
             "-o", str(record.output_path),
             "--model", model_cli,
@@ -396,12 +402,18 @@ class TaskManager:
         logger.info("Starting upscale subprocess: %s", " ".join(cmd))
         progress.stage = "processing"
 
+        # Ensure conda env bin dirs are on PATH for subprocess (ffmpeg etc.)
+        sub_env = {**os.environ, "PYTHONUNBUFFERED": "1"}
+        conda_bin = str(Path(sys.executable).parent)
+        if conda_bin not in sub_env.get("PATH", ""):
+            sub_env["PATH"] = f"{conda_bin}:{sub_env.get('PATH', '')}"
+
         try:
             process = await asyncio.create_subprocess_exec(
                 *cmd,
                 stdout=asyncio.subprocess.PIPE,
                 stderr=asyncio.subprocess.PIPE,
-                env={**os.environ, "PYTHONUNBUFFERED": "1"},
+                env=sub_env,
             )
 
             # Read stderr for progress (Rich outputs there)
